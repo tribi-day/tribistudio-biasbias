@@ -139,6 +139,7 @@ function pickPin() {
 function render() {
   const pin = pickPin();
   if (!pin) return;
+  lastImg = pin.img;
   const hasCap = (style === 'frame' && caption);
   const captionHTML = hasCap
     ? `<div class="frame-caption ${font}">${caption.replace(/</g,'&lt;')}</div>`
@@ -151,9 +152,29 @@ function render() {
   `;
 }
 
+// 셔플백: 모든 이미지를 한 번씩 다 보여준 뒤에 다시 반복
+let shuffleBag = [];
+let lastImg = null;
+function refillBag() {
+  shuffleBag = [...Array(pins.length).keys()];
+  // 피셔-예이츠 셔플
+  for (let i = shuffleBag.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffleBag[i], shuffleBag[j]] = [shuffleBag[j], shuffleBag[i]];
+  }
+  // 새 묶음 맨 앞이 직전에 본 것과 같으면 뒤쪽과 바꿔서 연속 반복 방지
+  if (pins.length > 1 && pins[shuffleBag[0]].img === lastImg) {
+    [shuffleBag[0], shuffleBag[shuffleBag.length - 1]] =
+      [shuffleBag[shuffleBag.length - 1], shuffleBag[0]];
+  }
+}
 function renderRandom() {
-  const pin = pins[Math.floor(Math.random() * pins.length)];
+  if (pins.length === 0) return;
+  if (shuffleBag.length === 0) refillBag();
+  const idx = shuffleBag.shift();
+  const pin = pins[idx];
   if (!pin) return;
+  lastImg = pin.img;
   const img = document.querySelector('.photo');
   if (img) img.src = pin.img;
 }
